@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I stopped sending the same story twice | Jacob Ilagan</title>
+<meta name="description" content="Adding retrieval to an AI newsletter, and the small evals that showed whether it worked: repeat stories went from 18 in 976 sends to 0 in 525.">
+<link rel="canonical" href="https://jacobilagan.com/work/measuring-retrieval/">
+<meta name="theme-color" content="#EEF0F3">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://jacobilagan.com/work/measuring-retrieval/">
+<meta property="og:site_name" content="Jacob Ilagan">
+<meta property="og:title" content="How I stopped sending the same story twice">
+<meta property="og:description" content="Retrieval, a model as the judge, and the small evals that caught what spot checks missed.">
+<meta property="og:image" content="https://jacobilagan.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E2F5C'/%3E%3Cpath d='M19 8v11.5a4.5 4.5 0 0 1-9 0' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+
+<div class="wrap">
+  <header class="site-header">
+    <a class="brand" href="/">Jacob Ilagan</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#work" aria-current="page">Work</a>
+      <a href="/#experience">Experience</a>
+      <a href="/#about">About</a>
+      <a href="/jacob-ilagan-resume.pdf">Résumé</a>
+      <a href="/#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <header class="cs-header">
+      <a class="back" href="/work/vetmedplus/"><span aria-hidden="true">←</span> VetMedPlus+</a>
+      <p class="mono small muted">01 / VetMedPlus+ · Retrieval and evals</p>
+      <h1 class="serif display">How I stopped sending the same story twice</h1>
+      <p class="body-lg soft cs-lede">Readers were sometimes getting the same news story twice. I added vector search to find likely matches and let Claude decide whether each one was a repeat. Then I built small evals to check that it actually worked, and they found a bug I wouldn't have caught by reading emails.</p>
+    </header>
+
+    <dl class="tldr">
+      <div><dt class="label muted">Problem</dt><dd class="small">Syndicated stories arrive under different URLs and headlines, so URL checks miss them. Similarity scores alone couldn't tell a repeat from a real follow-up.</dd></div>
+      <div><dt class="label muted">Fix</dt><dd class="small">Vector search narrows the library to five candidates. Claude reads them and labels the new article a repeat, a follow-up or a new story.</dd></div>
+      <div><dt class="label muted">Result</dt><dd class="small">Repeat stories went from 18 in 976 sends to 0 in 525. A recall eval found and fixed a retrieval bug along the way.</dd></div>
+    </dl>
+
+    <section class="cs-section" aria-labelledby="context">
+      <aside class="cs-aside" aria-label="Key numbers">
+        <div class="stat"><strong>53</strong><span class="small muted">feeds read every day</span></div>
+        <div class="stat"><strong>~2,700</strong><span class="small muted">tagged articles in the library</span></div>
+      </aside>
+      <div class="prose">
+        <h2 id="context">Context</h2>
+        <p>VetMedPlus+ is a personalized newsletter for readers of Veterinary Practice News. Every day it reads 53 industry feeds, tags each new article against a fixed vocabulary of topics, and stores it. Each subscriber gets a daily or weekly email built from that library, weighted toward the topics they chose.</p>
+        <p>I&#39;m the only developer on it. It runs on n8n, Supabase (Postgres), the Claude API and SendGrid.</p>
+      </div>
+    </section>
+
+    <section class="cs-section" aria-labelledby="problem">
+      <aside class="cs-aside" aria-label="Before">
+        <div class="stat"><strong>18 / 976</strong><span class="small muted">sends that included a repeat story</span></div>
+      </aside>
+      <div class="prose">
+        <h2 id="problem">The repeat problem</h2>
+        <p>Trade news gets syndicated. The same press release shows up on three sites with three different headlines, and a week later a follow-up appears that&#39;s actually new. <strong>Checking URLs catches none of this</strong>, because the URLs are all different.</p>
+        <p>So readers were sometimes getting the same story twice. Not often, but often enough to count: 18 sends out of 976.</p>
+      </div>
+    </section>
+
+    <section class="cs-section" aria-labelledby="similarity">
+      <aside class="cs-aside"></aside>
+      <div class="prose">
+        <h2 id="similarity">Why similarity scores weren&#39;t enough</h2>
+        <p>The obvious fix is embeddings: embed every article, and if a new one is too close to something already sent, drop it. I added Voyage AI embeddings stored in pgvector, which costs almost nothing at this volume.</p>
+        <p>The problem is that a repeat and a follow-up can look almost the same to vector search. An article announcing an acquisition and one reporting that it closed are about the same company and the same deal, and they share most of their words. One should be cut and the other is news. <strong>No similarity cutoff separated them cleanly.</strong></p>
+        <p>So I split the job in two. Vector search does what it&#39;s good at, narrowing thousands of articles to a few candidates. Then Claude reads the new article next to those candidates and decides which of three things it is.</p>
+      </div>
+    </section>
+
+    <figure class="cs-figure">
+      <div class="diagram">
+        <svg viewBox="0 0 1000 300" role="img" aria-labelledby="dg1-title">
+          <title id="dg1-title">A new article is embedded with Voyage AI. pgvector returns the five closest earlier articles. Claude reads them and labels the new article a repeat, which is cut, a follow-up, which is kept with context, or a new story, which is kept.</title>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1E2F5C"/></marker>
+          </defs>
+          <g class="node"><rect x="1" y="116" width="160" height="68" rx="6"/><text x="81" y="145" text-anchor="middle">New article</text><text class="sub" x="81" y="166" text-anchor="middle">just tagged</text></g>
+          <g class="node"><rect x="196" y="116" width="160" height="68" rx="6"/><text x="276" y="145" text-anchor="middle">Embed</text><text class="sub" x="276" y="166" text-anchor="middle">Voyage AI</text></g>
+          <g class="node"><rect x="391" y="116" width="160" height="68" rx="6"/><text x="471" y="145" text-anchor="middle">Vector search</text><text class="sub" x="471" y="166" text-anchor="middle">pgvector · top 5</text></g>
+          <g class="node core"><rect x="586" y="106" width="160" height="88" rx="6"/><text x="666" y="140" text-anchor="middle">Claude</text><text class="sub" x="666" y="161" text-anchor="middle">reads all six,</text><text class="sub" x="666" y="178" text-anchor="middle">picks one label</text></g>
+          <g class="node"><rect x="811" y="20" width="186" height="68" rx="6"/><text x="904" y="49" text-anchor="middle">Repeat</text><text class="sub" x="904" y="70" text-anchor="middle">cut from sends</text></g>
+          <g class="node"><rect x="811" y="116" width="186" height="68" rx="6"/><text x="904" y="145" text-anchor="middle">Follow-up</text><text class="sub" x="904" y="166" text-anchor="middle">kept, with context</text></g>
+          <g class="node"><rect x="811" y="212" width="186" height="68" rx="6"/><text x="904" y="241" text-anchor="middle">New story</text><text class="sub" x="904" y="262" text-anchor="middle">kept</text></g>
+          <path class="edge" d="M162 150 H194" marker-end="url(#arrow)"/>
+          <path class="edge" d="M357 150 H389" marker-end="url(#arrow)"/>
+          <path class="edge" d="M552 150 H584" marker-end="url(#arrow)"/>
+          <path class="edge" d="M747 136 C780 136 778 54 809 54" marker-end="url(#arrow)"/>
+          <path class="edge" d="M747 150 H809" marker-end="url(#arrow)"/>
+          <path class="edge" d="M747 164 C780 164 778 246 809 246" marker-end="url(#arrow)"/>
+          <text class="sub" x="276" y="226" text-anchor="middle">cheap, fast, fuzzy</text>
+          <text class="sub" x="666" y="226" text-anchor="middle">slower, but can tell them apart</text>
+        </svg>
+        <ol class="diagram-list" aria-hidden="true">
+          <li><span class="mono small muted">1</span><span class="small">A new article is tagged and embedded with Voyage AI</span></li>
+          <li><span class="mono small muted">2</span><span class="small">pgvector returns the five closest earlier articles</span></li>
+          <li><span class="mono small muted">3</span><span class="small">Claude reads the new article next to those five</span></li>
+          <li><span class="mono small muted">4</span><span class="small">It labels it a repeat (cut), a follow-up (kept, with context) or a new story (kept)</span></li>
+        </ol>
+      </div>
+      <figcaption class="small muted">Retrieval finds the candidates. The model makes the call.</figcaption>
+    </figure>
+
+    <section class="cs-section" aria-labelledby="recall">
+      <aside class="cs-aside" aria-label="Recall numbers">
+        <div class="stat"><strong>31</strong><span class="small muted">hand-labeled article pairs</span></div>
+        <div class="stat"><strong>81% → 100%</strong><span class="small muted">recall@5, before and after the fix</span></div>
+      </aside>
+      <div class="prose">
+        <h2 id="recall">Measuring retrieval before trusting it</h2>
+        <p>That design only works if the right earlier article actually makes the top five. If retrieval misses it, Claude never sees it and the repeat goes out anyway. So before trusting any of it, I needed to know how often retrieval found the match.</p>
+        <p>I built a small labeled set: 31 pairs of articles where I knew, from reading them, that the second matched the first. For each pair I ran the second article through retrieval and checked whether the first came back in the top five. That&#39;s recall@5.</p>
+        <p>It came back at 81%. <strong>About one in five real matches never reached the model.</strong></p>
+        <!-- TODO(Jacob): make the next paragraph specific: what text the query embedded vs. what was indexed, and what the two queries are. -->
+        <p>The misses weren&#39;t the embedding model&#39;s fault. The text I searched with didn&#39;t look like the text I had indexed, so related articles landed further apart than they should have. The fix was to run two queries instead of one and merge the results. Recall went to 100% on the same set, at no added cost.</p>
+      </div>
+    </section>
+
+    <figure class="cs-figure">
+      <div class="bars" role="img" aria-label="Recall at 5 on 31 labeled pairs: 81 percent with one query, 100 percent with two queries.">
+        <div class="bar-row">
+          <span class="small bar-name">One query</span>
+          <span class="bar-track"><span class="bar-fill soft" style="width: 81%"></span></span>
+          <span class="mono small bar-value">81%</span>
+        </div>
+        <div class="bar-row">
+          <span class="small bar-name">Two queries</span>
+          <span class="bar-track"><span class="bar-fill" style="width: 100%"></span></span>
+          <span class="mono small bar-value">100%</span>
+        </div>
+        <p class="label muted">Recall@5 · 31 hand-labeled pairs · 25 of 31, then 31 of 31</p>
+      </div>
+      <figcaption class="small muted">Same eval set, same embedding model. The only change was how the query was built.</figcaption>
+    </figure>
+
+    <section class="cs-section" aria-labelledby="small">
+      <aside class="cs-aside"></aside>
+      <div class="prose">
+        <h2 id="small">What a small eval is good for</h2>
+        <p>Thirty-one pairs is a small set, and 100% on it doesn&#39;t mean retrieval is perfect. It means retrieval is no longer the obvious weak point. The value of the eval wasn&#39;t the final number. It was finding a bug I wouldn&#39;t have seen by spot-checking a few emails.</p>
+        <p>I set the duplicate-detection cutoffs the same way: from samples I labeled by hand, not from numbers that looked reasonable.</p>
+      </div>
+    </section>
+
+    <section class="cs-section" aria-labelledby="harness">
+      <aside class="cs-aside" aria-label="Eval numbers">
+        <div class="stat"><strong>52</strong><span class="small muted">frozen test cases</span></div>
+        <div class="stat"><strong>94%</strong><span class="small muted">baseline tagging accuracy</span></div>
+        <div class="stat"><strong>22%</strong><span class="small muted">of summaries copied a 5+ word phrase</span></div>
+      </aside>
+      <div class="prose">
+        <h2 id="harness">An eval harness for the tagging prompt</h2>
+        <p>Every article goes through one prompt that assigns topics and writes a short summary, and everything downstream depends on those tags. Judging a prompt change by reading a few outputs is how you make a prompt worse without noticing.</p>
+        <p>So the prompt got its own harness. Every version is saved in a registry. Each run scores the prompt against 52 frozen, hand-labeled cases, and a report comparing it to the previous run lands in my inbox.</p>
+        <p>The 94% baseline was roughly what I expected. The 22% wasn&#39;t. <strong>More than one summary in five lifted a phrase of five or more words straight from the article.</strong> For a newsletter that summarizes other people&#39;s reporting, that matters, and I only saw it because the harness checked every case, not just the handful I happened to read.</p>
+      </div>
+    </section>
+
+    <figure class="cs-figure">
+      <div class="diagram">
+        <svg viewBox="0 0 1000 200" role="img" aria-labelledby="dg2-title">
+          <title id="dg2-title">Eval loop: a prompt version from the registry runs against 52 frozen golden cases, is scored automatically for tag accuracy and copied phrases, and a report comparing it to the previous run is emailed. The prompt only changes if the report shows it improved.</title>
+          <defs>
+            <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1E2F5C"/></marker>
+            <marker id="arrow2-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8A96B4"/></marker>
+          </defs>
+          <g class="node"><rect x="1" y="20" width="200" height="68" rx="6"/><text x="101" y="49" text-anchor="middle">Prompt registry</text><text class="sub" x="101" y="70" text-anchor="middle">every version saved</text></g>
+          <g class="node"><rect x="266" y="20" width="200" height="68" rx="6"/><text x="366" y="49" text-anchor="middle">Golden cases</text><text class="sub" x="366" y="70" text-anchor="middle">52 · frozen · labeled</text></g>
+          <g class="node core"><rect x="531" y="20" width="200" height="68" rx="6"/><text x="631" y="49" text-anchor="middle">Score</text><text class="sub" x="631" y="70" text-anchor="middle">tags · copied phrases</text></g>
+          <g class="node"><rect x="796" y="20" width="200" height="68" rx="6"/><text x="896" y="49" text-anchor="middle">Emailed report</text><text class="sub" x="896" y="70" text-anchor="middle">vs. previous run</text></g>
+          <path class="edge" d="M202 54 H264" marker-end="url(#arrow2)"/>
+          <path class="edge" d="M467 54 H529" marker-end="url(#arrow2)"/>
+          <path class="edge" d="M732 54 H794" marker-end="url(#arrow2)"/>
+          <path class="edge soft" d="M896 89 V150 H101 V91" marker-end="url(#arrow2-soft)"/>
+          <text class="sub" x="498" y="176" text-anchor="middle">change the prompt only if the report says it got better</text>
+        </svg>
+        <ol class="diagram-list" aria-hidden="true">
+          <li><span class="mono small muted">1</span><span class="small">Each prompt version is saved in a registry</span></li>
+          <li><span class="mono small muted">2</span><span class="small">It runs against 52 frozen, hand-labeled cases</span></li>
+          <li><span class="mono small muted">3</span><span class="small">Tags and copied phrases are scored automatically</span></li>
+          <li><span class="mono small muted">4</span><span class="small">A report comparing it to the last run is emailed</span></li>
+        </ol>
+      </div>
+      <figcaption class="small muted">The golden cases never change, so every run is comparable to the last one.</figcaption>
+    </figure>
+
+    <section class="cs-section" aria-labelledby="boring">
+      <aside class="cs-aside" aria-label="Hardening numbers">
+        <div class="stat"><strong>42</strong><span class="small muted">workflows moved to managed credentials</span></div>
+      </aside>
+      <div class="prose">
+        <h2 id="boring">The unglamorous fixes</h2>
+        <p>Some of the most useful work on this pipeline had nothing to do with models:</p>
+        <ul>
+          <li><strong>Silent failures.</strong> Some runs failed partway and were still logged as successful, so nothing alerted.</li>
+          <li><strong>A 1,000-row cap.</strong> Supabase&#39;s PostgREST API returns at most 1,000 rows by default, so some queries were quietly working on a truncated list.</li>
+          <li><strong>Keys in 42 workflows.</strong> API keys were hardcoded across 42 n8n workflows. I moved them into managed credentials and rotated them.</li>
+          <li><strong>Click tracking.</strong> Engagement numbers now filter out bot clicks.</li>
+        </ul>
+        <p>I also moved the pipeline from OpenAI to Anthropic. Having the eval harness in place first is what made that a measured switch instead of a guess.</p>
+      </div>
+    </section>
+
+    <section class="cs-section" aria-labelledby="outcome">
+      <aside class="cs-aside" aria-label="After">
+        <div class="stat"><strong>0 / 525</strong><span class="small muted">sends with a repeat story, after the change</span></div>
+      </aside>
+      <div class="prose">
+        <h2 id="outcome">Outcome and trade-offs</h2>
+        <ul>
+          <li>Repeat stories went from 18 in 976 sends to 0 in 525.</li>
+          <li>Retrieval recall went from 81% to 100% on the labeled set, at no added cost.</li>
+          <li>Every change to the tagging prompt is now measured against the same 52 cases.</li>
+        </ul>
+        <p>Zero in 525 is a good result, not a proof. The eval sets are small because I labeled them myself, and they&#39;ll need to grow with the library. Each new article also costs one extra model call to classify, which is fine at 53 feeds and worth watching if that number grows a lot.</p>
+        <p>The bigger limit is n8n itself. Logic spread across visual nodes is hard to test and harder to debug. Next, I&#39;m moving the pipeline logic into plain, tested code and keeping n8n only for scheduling. The evals move with it, so I&#39;ll know whether the rewrite changed anything.</p>
+        <p class="lesson">If I can&#39;t measure whether a change helped, I don&#39;t know that it did. A few dozen labeled examples were enough to find out.</p>
+      </div>
+    </section>
+
+    <a class="next" href="/work/safe-retries/">
+      <span class="label muted">Next case study</span>
+      <span class="serif h3">One enrollment, one order, no matter how many jobs run →</span>
+    </a>
+  </main>
+
+  <footer class="site-footer">
+    <p class="small muted">© 2026 Jacob Ilagan</p>
+    <nav class="nav" aria-label="Footer">
+      <a href="https://github.com/ilaganjacob">GitHub</a>
+      <a href="https://www.linkedin.com/in/jacob-ilagan/">LinkedIn</a>
+      <a href="/order-integrity/">Order Integrity for WooCommerce stores</a>
+      <a href="/privacy/">Privacy</a>
+    </nav>
+  </footer>
+</div>
+</body>
+</html>

@@ -255,3 +255,16 @@ pre .comment { color: #5A6788; }
   .diagram svg { display: none; }
   .diagram-list { display: flex; }
 }
+
+/* Bar chart (case studies) */
+.bars { background: var(--paper); border-radius: 8px; padding: 48px; display: flex; flex-direction: column; gap: 20px; }
+.bar-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 56px; gap: 16px; align-items: center; }
+.bar-track { height: 28px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
+.bar-fill.soft { background: #8A96B4; }
+.bar-value { color: var(--navy); text-align: right; }
+
+@media (max-width: 720px) {
+  .bars { padding: 16px; }
+  .bar-row { grid-template-columns: 88px minmax(0, 1fr) 44px; gap: 8px; }
+}
