@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jacob Ilagan, full stack developer in Toronto</title>
-<meta name="description" content="Full stack developer in Toronto building payments, integrations and automation. Case studies on an AI curated newsletter, safe background job retries, and order forensics.">
+<meta name="description" content="Full stack developer in Toronto building payments, integrations and automation. Case studies on an AI newsletter with retrieval and evals, and safe background job retries.">
 <link rel="canonical" href="https://jacobilagan.com/">
 <meta name="theme-color" content="#EEF0F3">
 
@@ -59,12 +59,11 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-main">
         <h1 id="hero-title" class="serif display">I build the systems behind commerce, content and payments.</h1>
-        <p class="body-lg soft" style="max-width: 600px">Full stack developer. I design the database, write the backend and the integrations, and build the interface on top.</p>
       </div>
       <dl class="hero-facts">
         <div class="fact"><dt class="label muted">Now</dt><dd class="small">Full stack developer at Kenilworth Media</dd></div>
         <div class="fact"><dt class="label muted">Based in</dt><dd class="small">Toronto, Canada</dd></div>
-        <div class="fact"><dt class="label muted">Focus</dt><dd class="small">Payments, integrations, automation</dd></div>
+        <div class="fact"><dt class="label muted">Focus</dt><dd class="small">Payments, integrations, AI automation</dd></div>
       </dl>
     </section>
 
@@ -142,34 +141,29 @@
         <div class="panel-text">
           <p class="mono small on-panel-muted">01 / VetMedPlus+</p>
           <h2 id="vmp-title" class="serif h2">A weekly newsletter, built for each reader</h2>
-          <p class="body on-panel">An automated, AI curated newsletter for veterinary professionals, part of a premium membership tier. It reads more than 20 sources every day and sends every subscriber an email ranked around their own interests. Subscribers manage their preferences on a Next.js site using their existing VetMedTeam login.</p>
+          <p class="body on-panel">An AI curated newsletter for veterinary professionals. It reads the industry every day and sends each subscriber an email ranked around their own interests.</p>
           <dl class="panel-facts">
-            <div><dt class="label">Role</dt><dd class="small">Sole developer, from database design to the subscriber site</dd></div>
-            <div><dt class="label">Status</dt><dd class="small">Launching soon</dd></div>
-            <div><dt class="label">Stack</dt><dd class="small">n8n, Azure OpenAI, Firecrawl, Supabase, Postgres, SendGrid, Next.js, Auth0, Docker</dd></div>
+            <div><dt class="label">Role</dt><dd class="small">Sole developer</dd></div>
+            <div><dt class="label">Stack</dt><dd class="small">n8n, Claude API, pgvector, Supabase, SendGrid, Next.js, Auth0</dd></div>
           </dl>
-          <a class="arrow" href="/work/vetmedplus/">Read the case study</a>
+          <a class="arrow" href="/work/vetmedplus/">How the pipeline works</a>
         </div>
         <div class="shot">
           <img src="/images/vetmedplus-email.webp" srcset="/images/vetmedplus-email-640.webp 640w, /images/vetmedplus-email.webp 1192w" sizes="(max-width: 720px) 100vw, 560px" width="1192" height="1332" loading="lazy" decoding="async" alt="A VetMedPlus+ issue: the header with the date and article count, the weekly briefing, and one research summary with its takeaway and source.">
         </div>
       </div>
-      <div class="flows">
-        <div class="flow">
-          <p class="mono small on-panel-muted">Daily</p>
-          <h3 class="serif h5">Ingestion</h3>
-          <p class="small on-panel">Drops URLs it has already seen before any work, scrapes the full article, and has the model tag it against a fixed vocabulary checked by JSON Schema.</p>
+      <div class="feature">
+        <div class="feature-head">
+          <p class="mono small on-panel-muted"><span class="tag">New</span> Retrieval and evals</p>
+          <h3 class="serif h3"><a href="/work/measuring-retrieval/">How I stopped sending the same story twice</a></h3>
+          <p class="body on-panel">Vector search finds likely repeats, Claude makes the call, and small evals prove it works.</p>
         </div>
-        <div class="flow">
-          <p class="mono small on-panel-muted">Weekly</p>
-          <h3 class="serif h5">Assembly</h3>
-          <p class="small on-panel">Ranks every article for each subscriber, balances the categories, holds back a thin week, and sends through SendGrid with an audit log.</p>
-        </div>
-        <div class="flow">
-          <p class="mono small on-panel-muted">Every source</p>
-          <h3 class="serif h5">Compliance</h3>
-          <p class="small on-panel">Checks robots.txt, hashes each site&#39;s terms daily to catch changes, and archives a snapshot as a paper trail.</p>
-        </div>
+        <dl class="feature-stats">
+          <div><dt class="feature-num serif">18 → 0</dt><dd class="small on-panel">repeat stories: 976 sends before, 525 after</dd></div>
+          <div><dt class="feature-num serif">81% → 100%</dt><dd class="small on-panel">retrieval recall after an eval caught a bug</dd></div>
+          <div><dt class="feature-num serif">52</dt><dd class="small on-panel">frozen test cases behind every prompt change</dd></div>
+        </dl>
+        <a class="arrow" href="/work/measuring-retrieval/">Read the write-up</a>
       </div>
     </section>
 
@@ -177,7 +171,7 @@
       <div class="split-text">
         <p class="mono small muted">02 / Admin and operations API</p>
         <h2 id="retry-title" class="serif h2">One enrollment, one order, no matter how many jobs run</h2>
-        <p class="body soft">In a platform rebuild alongside an external agency, I led the admin API staff use to run the platform: 25 tickets in two months, each with integration tests. The one I&#39;m proudest of stops two background jobs from ever creating the same order twice.</p>
+        <p class="body soft">One atomic claim that stops two background jobs from ever creating the same order twice.</p>
         <p class="small muted">.NET 10, EF Core, SQL Server, Hangfire, Auth0, Azure</p>
         <a class="arrow" href="/work/safe-retries/">Read how I made retries safe</a>
       </div>
@@ -189,11 +183,6 @@ WHERE id = @id
   AND (status &lt;&gt; 'in_progress'
        OR updated_at &lt; now() - interval '15 minutes');
 <span class="comment">-- 1 row: this job owns it. 0 rows: another job does.</span></pre>
-        <ol class="tests">
-          <li><span class="mono small muted">1</span><span class="small">A job does nothing while another holds a fresh claim.</span></li>
-          <li><span class="mono small muted">2</span><span class="small">A claim a crashed worker left behind is taken over, and exactly one order is created.</span></li>
-          <li><span class="mono small muted">3</span><span class="small">A failed enrollment queued twice still produces one order.</span></li>
-        </ol>
       </div>
     </section>
 
@@ -203,23 +192,20 @@ WHERE id = @id
         <div class="highlight">
           <p class="figure">PCI DSS</p>
           <h3 class="serif h5">Card data off our servers</h3>
-          <p class="small soft">Found checkout handling raw card data and moved capture to Accept.js tokenization, which cut our PCI DSS scope.</p>
         </div>
         <div class="highlight">
           <p class="figure">Replay safe</p>
           <h3 class="serif h5">Checkout that never charges twice</h3>
-          <p class="small soft">Idempotent checkout with replay detection, sales tax by state, and Authorize.Net payments.</p>
         </div>
         <div class="highlight">
           <p class="figure">600+ of 870+</p>
           <h3 class="serif h5">Most of the test suite</h3>
-          <p class="small soft">Wrote most of the platform&#39;s xUnit tests, and every fix I ship comes with a regression test.</p>
         </div>
       </div>
     </section>
 
     <section class="statement" aria-label="What I care about">
-      <p class="serif display reveal">Software that moves money should never lose track of it. I write the code, and the tests that prove it doesn&#39;t.</p>
+      <p class="serif display reveal">Software that moves money should never lose track of it.</p>
     </section>
 
     <section id="experience" class="experience reveal" aria-labelledby="experience-title">
@@ -231,12 +217,7 @@ WHERE id = @id
         <div class="exp-row">
           <p class="exp-date mono small muted">2025 to now</p>
           <div class="exp-role"><h3 class="serif h5">Full stack developer</h3><p class="small muted">Kenilworth Media</p></div>
-          <p class="exp-note small soft">Sole in-house developer on VetMedTeam. I own the .NET 10 API end to end and work on the Angular frontend.</p>
-        </div>
-        <div class="exp-row">
-          <p class="exp-date mono small muted">2025 to now</p>
-          <div class="exp-role"><h3 class="serif h5">Independent developer</h3><p class="small muted">E-commerce clients</p></div>
-          <p class="exp-note small soft">WooCommerce stores with QuickBooks order sync and a Python reconciliation pipeline for two retained clients.</p>
+          <p class="exp-note small soft">Sole in-house developer on VetMedTeam: the .NET 10 API, the Angular frontend, and AI pipelines.</p>
         </div>
         <div class="exp-row">
           <p class="exp-date mono small muted">Summer 2025</p>
@@ -256,35 +237,21 @@ WHERE id = @id
       </div>
     </section>
 
-    <section class="list reveal" aria-labelledby="freelance-title">
-      <h2 id="freelance-title" class="label muted list-head">Freelance</h2>
-      <a class="row" href="/order-integrity/#case-b">
-        <span class="mono small muted row-num">03</span>
-        <span class="serif h4 row-title">The order that disappeared</span>
-        <span class="small soft row-note">15 removed orders traced. 14 never took payment, and one real, paid order had been erased.</span>
-      </a>
-      <a class="row" href="/order-integrity/#case-a">
-        <span class="mono small muted row-num">04</span>
-        <span class="serif h4 row-title">A wholesale catalog moves to WooCommerce</span>
-        <span class="small soft row-note">2,455 of 2,478 products matched automatically, with QuickBooks Desktop syncing both ways.</span>
-      </a>
-    </section>
-
     <section id="about" class="about reveal" aria-labelledby="about-title">
       <img src="/headshot.jpg" width="640" height="800" loading="lazy" decoding="async" alt="Jacob Ilagan">
       <div class="about-text">
         <h2 id="about-title" class="serif h3">About</h2>
-        <p class="body-lg soft">I&#39;m a full stack developer in Toronto. I like the parts of software where a mistake costs someone money: checkout, payments, syncing orders into accounting, and the background jobs nobody watches until they break.</p>
+        <p class="body-lg soft">I like the parts of software where a mistake is expensive: payments, background jobs, and AI pipelines that need evals before anyone should trust them.</p>
         <dl class="skills">
           <div><dt class="label muted">Backend</dt><dd class="small">.NET, EF Core, SQL Server, Postgres, Python</dd></div>
-          <div><dt class="label muted">Automation</dt><dd class="small">n8n, structured LLM output, Firecrawl, scheduled pipelines</dd></div>
+          <div><dt class="label muted">Automation</dt><dd class="small">n8n, Claude API, RAG with pgvector, eval harnesses</dd></div>
           <div><dt class="label muted">Frontend</dt><dd class="small">React, Next.js, Angular, Auth0 single sign on</dd></div>
         </dl>
       </div>
     </section>
 
     <section id="contact" class="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title" class="serif h2">Hiring for payments, commerce or automation?</h2>
+      <h2 id="contact-title" class="serif h2">Hiring for full stack or AI automation work?</h2>
       <div class="contact-actions">
         <a class="btn" href="mailto:jacob@jacobilagan.com">Email me</a>
         <p class="small muted">jacob@jacobilagan.com</p>
@@ -302,7 +269,6 @@ WHERE id = @id
     <nav class="nav" aria-label="Footer">
       <a href="https://github.com/ilaganjacob">GitHub</a>
       <a href="https://www.linkedin.com/in/jacob-ilagan/">LinkedIn</a>
-      <a href="/order-integrity/">Order Integrity for WooCommerce stores</a>
       <a href="/privacy/">Privacy</a>
     </nav>
   </footer>
